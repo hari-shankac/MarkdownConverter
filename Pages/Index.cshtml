@@ -1,0 +1,249 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Markdown Converter";
+}
+
+<div class="container">
+    <div class="header">
+        <div class="logo-container">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 3h18v18H3V3zm2 2v14h14V5H5zm2 2h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z" fill="currentColor"/>
+            </svg>
+            <h1 class="title">Markdown Converter</h1>
+        </div>
+        <p class="subtitle">Transform your documents into clean, formatted Markdown</p>
+    </div>
+
+    <div class="converter-section">
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('text')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 4h16v2H4V4zm0 5h16v2H4V9zm0 5h16v2H4v-2zm0 5h10v2H4v-2z" fill="currentColor"/>
+                </svg>
+                Text to Markdown
+            </button>
+            <button class="tab-button" onclick="switchTab('file')">
+                <svg class="tab-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z" fill="currentColor"/>
+                </svg>
+                File to Markdown
+            </button>
+        </div>
+
+        <!-- Text Conversion Tab -->
+        <div id="text-tab" class="tab-content active">
+            <form method="post" asp-page-handler="ConvertText" class="conversion-form">
+                <div class="form-group">
+                    <label for="inputText" class="form-label">
+                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6z" fill="currentColor"/>
+                        </svg>
+                        Enter Your Text
+                    </label>
+                    <textarea 
+                        asp-for="InputText" 
+                        id="inputText" 
+                        class="text-input" 
+                        rows="12" 
+                        placeholder="Paste your text here...&#10;&#10;The converter will automatically detect:&#10;• Headings&#10;• Lists&#10;• Paragraphs&#10;• And more!"
+                    ></textarea>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
+                    </svg>
+                    Convert to Markdown
+                </button>
+            </form>
+        </div>
+
+        <!-- File Conversion Tab -->
+        <div id="file-tab" class="tab-content">
+            <form method="post" asp-page-handler="ConvertFile" enctype="multipart/form-data" class="conversion-form">
+                <div class="form-group">
+                    <label for="uploadedFile" class="form-label">
+                        <svg class="label-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor"/>
+                        </svg>
+                        Upload Document
+                    </label>
+                    <div class="file-upload-container">
+                        <input 
+                            type="file" 
+                            asp-for="UploadedFile" 
+                            id="uploadedFile" 
+                            class="file-input" 
+                            accept=".pdf,.docx"
+                            onchange="updateFileName(this)"
+                        />
+                        <label for="uploadedFile" class="file-label">
+                            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z" fill="currentColor"/>
+                            </svg>
+                            <span class="file-text">Choose a file or drag it here</span>
+                            <span class="file-name"></span>
+                            <span class="file-hint">Supported formats: PDF, DOCX</span>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
+                    </svg>
+                    Convert to Markdown
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-error">
+            <svg class="alert-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" fill="currentColor"/>
+            </svg>
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.ShowOutput && !string.IsNullOrEmpty(Model.MarkdownOutput))
+    {
+        <div class="alert alert-success" id="successAlert">
+            <svg class="alert-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="currentColor"/>
+            </svg>
+            <span class="alert-text">
+                <strong>Success!</strong> Your markdown is ready below. Scroll down to view, copy, or download.
+            </span>
+        </div>
+        <div class="output-section" id="outputSection">
+            <div class="output-header">
+                <h2 class="output-title">
+                    <svg class="output-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/>
+                    </svg>
+                    Converted Markdown
+                </h2>
+                <div class="output-actions">
+                    <button type="button" class="btn-secondary" onclick="copyToClipboard()">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/>
+                        </svg>
+                        Copy
+                    </button>
+                    <form method="post" asp-page-handler="DownloadMarkdown" style="display: inline;">
+                        <input type="hidden" name="markdownContent" value="@Model.MarkdownOutput" />
+                        <button type="submit" class="btn-secondary">
+                            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M19 9h-4V3H9v6H5l7 7 7-7zm-8 2V5h2v6h1.17L12 13.17 9.83 11H11zm-6 7h14v2H5v-2z" fill="currentColor"/>
+                            </svg>
+                            Download
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="output-content">
+                <pre class="markdown-output" id="markdownOutput">@Model.MarkdownOutput</pre>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function switchTab(tab) {
+            // Update tab buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.tab-button').classList.add('active');
+
+            // Update tab content
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+        }
+
+        function updateFileName(input) {
+            const fileNameSpan = document.querySelector('.file-name');
+            const fileTextSpan = document.querySelector('.file-text');
+            
+            if (input.files && input.files[0]) {
+                fileNameSpan.textContent = input.files[0].name;
+                fileTextSpan.style.display = 'none';
+                fileNameSpan.style.display = 'block';
+            } else {
+                fileNameSpan.textContent = '';
+                fileTextSpan.style.display = 'block';
+                fileNameSpan.style.display = 'none';
+            }
+        }
+
+        function copyToClipboard() {
+            const output = document.getElementById('markdownOutput');
+            const text = output.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target.closest('button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z" fill="currentColor"/></svg>Copied!';
+                btn.classList.add('success');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('success');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+            });
+        }
+
+        // Drag and drop functionality
+        const fileLabel = document.querySelector('.file-label');
+        const fileInput = document.getElementById('uploadedFile');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.classList.add('drag-over');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, () => {
+                fileLabel.classList.remove('drag-over');
+            }, false);
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            fileInput.files = files;
+            updateFileName(fileInput);
+        }, false);
+
+        // Auto-scroll to output when markdown is ready
+        window.addEventListener('load', () => {
+            const outputSection = document.getElementById('outputSection');
+            const successAlert = document.getElementById('successAlert');
+            
+            if (successAlert) {
+                // smooth scroll to the success alert
+                setTimeout(() => {
+                    successAlert.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'start' 
+                    });
+                }, 100);
+            }
+        });
+    </script>
+}
